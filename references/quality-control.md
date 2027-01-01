@@ -1,0 +1,23 @@
+# Quality control
+
+## Build a fair comparison
+
+Use the same field, orientation, angular scale, and comparable display levels. For Drizzle comparisons downsample a diagnostic copy to native scale and additionally inspect the two native grids. Compare at full field, 100% and with sky temporarily lifted. Pick two clean sky regions if available, one faint structure, a bright core, a bright star, faint neighbors and a corner. For planetary targets include quiet surface texture, the limb and empty sky. Record coordinates. Align duplicates before comparing.
+
+Use `compare.py` on normalized float FITS. MAD1 is the robust amplitude of the residual after Gaussian blur with sigma 1 pixel. It measures fine variation in a clean sky patch. The sigma 3–12 residual standard deviation includes both structure and noise, so it is a contrast proxy. Neither establishes angular resolution. Compare FWHM of isolated unsaturated stars and inspect profiles. Use equivalent stretch for numerical comparisons or explicitly report the effect of the changed rendering.
+
+When original frames are available, integrate independent groups and look for the feature at the same position, scale and sign. First/last groups can expose drift or changing coverage. Odd/even groups can expose unstable fine structure. For two equal, independent integrations with equal noise, half their difference estimates the noise of their mean. Shared artifacts and temporal changes invalidate that estimate.
+
+| Symptom | Inspect and test |
+| --- | --- |
+| Blotchy background | Compare before and after gradient removal, star separation, denoise and stretch. Separate chroma noise, fixed pattern and actual clouds. |
+| Plastic or blurred nebula | Inspect the residual removed by denoise. Restore supported detail selectively from an earlier stage and compare against a no-denoise control. |
+| New bright ridges or dark rings | Compare with the unsharpened control. Check PSF, deconvolution iterations and masks. Reject unsupported structures. |
+| Green or purple stars | Check CFA, channel order, channel clipping and alignment first. Protect nearby faint stars and real emission during correction. |
+| White core | Find the first clipped stage. Preserve unsaturated data. Mark unrecoverable areas when every exposure clips. |
+| Empty starless patches | Inspect the removed layer and surrounding structure. Prefer a better separation. Declare local estimates or interpolation. |
+| Edge seams or streaks | Examine exposure coverage and rejection maps, before and after crop. Compare the same area in separate integrations. |
+
+For local edits verify a difference image outside the full mask and feather. Inspect each channel for nonfinite values, black and white clipping, and actual bit depth. Preserve negative samples in valid linear intermediates. Reopen FITS in linear display. For photometry and astrometry use calibrated linear products with validated geometry. Preserve a clear distinction between measurements and aesthetic renders.
+
+[Signal and noise](https://siril.org/tutorials/signal-to-noise/) · [Siril deconvolution](https://siril.readthedocs.io/en/stable/processing/deconvolution.html)

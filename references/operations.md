@@ -1,0 +1,44 @@
+# Operations and archive conventions
+
+## Workspace
+
+Use the subject's README, AGENTS.md and work log to identify the relevant session, historical recipe and approved revision. Preserve observed names and paths in existing archives. New folders may use English names. Organize source exposures as `raw/light/<session>`, `raw/dark/<session>`, `raw/flat/<session>`, `raw/bias/<session>` and `raw/darkflat/<session>`. Date-based session IDs such as `2026-12-31_22-21-11` prevent collisions. Keep uncertain files quarantined under the project's intake convention. Count SER frames as well as file count.
+
+Keep `raw.sha256` and `out.sha256` relative to the project. Verify before and after import or copying. A mismatch calls for investigation or a verified alternate copy. Store executed scripts, frame lists, masks and transformation matrices under `script/vN`. Keep session logs, previews, temporary sequences and trials under `temp/vN`. Route TEMP and TMP to that session for the child process. Check copied historical recipes for absolute paths, working directory, output flags and parent-directory traversal before execution. Use independent copies for writable data because hard links share original bytes.
+
+Use the first available revision across `out`, `script` and `temp`. Record source, checksums, parameters, versions and model identifiers, exposure accounting, selection, geometry, crop, calibration omissions, failures and comparison findings. For an external delivery copy keep the archive master and verify the copy hash. Clean only a finished session explicitly approved for cleanup. Verify output and relocate reproducibility records before cleanup. Check real paths and avoid following links or junctions. Preserve unique data, other sessions, and the temp directory itself.
+
+## Tools and CLI
+
+Locate Siril CLI and `rc-astro.exe` on the host. On Windows check the installed Siril bin directory if it is absent from PATH. Verify local versions and supported flags. Use Siril scripts with an appropriate `requires` version, float32 and explicit input/output directories. Check help for `calibrate`, `register`, `seqapplyreg`, `stack`, solving and color calibration. Check exit status, log and the output before advancing.
+
+For stellar fields prepare the linear copy in Siril. Run standalone XTerminator executable commands directly in the shell. Discover models using `--json` and confirm the actual ML version in the log. Version examples below reflect tested local models. Select compatible versions and document unavailable ones.
+
+~~~powershell
+$rc = (Get-Command rc-astro.exe -CommandType Application).Source
+& $rc --json
+& $rc bxt linear.fits -o sharp.fits --ml-version 5
+& $rc sxt sharp.fits -o nebula.fits --ml-version 11
+& $rc nxt nebula.fits -o clean.fits --ml-version 3.1
+~~~
+
+Run one stage at a time. Use fresh destinations and check finite samples and clipping before the next stage. Save the difference between the sharpened image and starless image before NoiseX. If NoiseX removes structures, compare a lighter pass and a bypass. Document the selected branch. A screen blend is a display operation and does not preserve linear flux.
+
+## Helpers and delivery
+
+Use Python with Astropy, NumPy and OpenCV. On Windows the Siril virtual environment is one possible existing interpreter. Commands below use Python from PATH.
+
+~~~text
+python scripts/inventory.py <source-file-or-directory> --sha256
+python scripts/pair.py new <subject-directory>
+python scripts/compare.py <previous.fits> <candidate.fits> --roi sky=700,100,200,150
+python scripts/pair.py check <subject-directory>/out/v1
+python scripts/pair.py export <subject-directory>/out/v1 --approved
+python scripts/pair.py verify <subject-directory>/out/v1
+~~~
+
+Run export after the final revision is approved. The pair helper accepts `_with_stars.fits` and `_starless.fits` or the two legacy suffixes together. Confirm orientation against the input. The historical pair fallback is BOTTOM-UP if ROWORDER is absent. Use `--order` if you have verified a different orientation. For lunar or planetary files pass the FITS path plus `--single`. A single image with unknown row order requires an explicit verified orientation. The compare helper's ROI coordinates are zero-based from the top left. It expects matched geometry and values in [0,1].
+
+Verification checks decoded 16-bit pixel values, PNG chunk integrity and uncompressed DEFLATE blocks. A valid existing export can be verified without rewriting it. A conflicting file requires investigation. After verification append relative SHA-256 entries and link the revision in the archive index.
+
+[Siril commands](https://siril.readthedocs.io/en/stable/Commands.html) · [RC-Astro standalone](https://www.rc-astro.com/stand-alone-rc-astro-tools/)

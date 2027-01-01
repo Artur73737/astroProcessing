@@ -1,4 +1,4 @@
 interface:
   display_name: "Astro Processing"
-  short_description: "Deep sky, Seestar, pianeti e Luna da FITS e SER"
-  default_prompt: "Usa $astro-processing per elaborare le riprese astronomiche e verificare colore, dettaglio e rumore."
+  short_description: "Deep sky and planetary processing from FITS and SER"
+  default_prompt: "Use $astro-processing to process my astrophotography and verify color, detail, and noise."

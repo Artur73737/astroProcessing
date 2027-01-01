@@ -1,30 +1,31 @@
 ---
 name: astro-processing
-description: "Elabora e confronta astrofoto deep sky, Seestar, planetarie, lunari e solari da FITS, SER, video o stack. Usa per calibrazione, Siril CLI, Drizzle, AutoStakkert, WinJUPOS, PixInsight, RC-Astro XTerminator, colore, HDR, rumore, dettagli e consegna FITS o PNG16."
+description: "Process and compare deep-sky, Seestar, planetary, lunar, and solar astrophotography from FITS, SER, videos, or existing stacks. Covers Siril CLI, calibration, Drizzle, PixInsight, RC-Astro, lucky imaging, color, HDR, and verified 16-bit delivery."
 ---
 
-# Elaborazione astronomica
+# Astro Processing
 
-Rispondi in italiano. Individua archivio e sorgente esatti in ~/Desktop/astrophoto o nel percorso indicato. Leggi AGENTS.md, README.md, sezione pertinente di work.md e istruzioni del soggetto prima di scrivere. Seestar/M42 e un altro M42 non sono intercambiabili. Distingui una domanda da una richiesta di elaborazione. Le preferenze esplicite della sessione prevalgono sui predefiniti. Non trasformare una prova precedente in regola universale.
+Respond in the user's language. Identify the exact target and acquisition session. Read the archive and subject instructions, README, and relevant work log before editing. A Seestar capture and a separately acquired image of the same catalog object are different datasets.
 
-## Scegli il percorso
+| Task | Read |
+| --- | --- |
+| Any processing run | [Operations and archive conventions](references/operations.md) |
+| Deep sky, Seestar, mosaics, comets, HDR | [Deep-sky processing](references/deep-sky.md) |
+| SER, planets, Moon, Sun | [Planetary processing](references/planetary.md) |
+| Revisions, artifacts and comparisons | [Quality control](references/quality-control.md) |
+| Tool selection or a missing capability | [Tool guide](references/tools.md) |
 
-- Per qualsiasi lavoro pratico leggi [strumenti e controlli](references/operazioni.md). Verifica installazioni e versioni effettive.
-- Per cielo profondo, Seestar, mosaici, comete, HDR e colore leggi [deep sky](references/deepsky.md).
-- Per SER, AVI, Luna, pianeti e Sole leggi [alta risoluzione](references/planetario.md). Il formato FITS da solo non identifica un soggetto deep sky.
-- Per rumore, dominanti, aloni, dettagli, confronto e consegna leggi [diagnosi e verifica](references/qualita.md).
-- Se manca un'informazione controlla prima file, log, ricette e manuali collegati. Non dichiarare eseguito un passaggio suggerito o una funzione di cui hai solo trovato il nome.
+## Select the starting point
 
-## Prima di partire
+1. Inventory source headers, dimensions, sampling, orientation, integration time, acquisition settings, checksums and available disk space. Identify a light, an integrated linear stack, a stretched FITS and a preview by evidence from the data and provenance.
+2. Start a new integration from the original sequence. Reuse an existing verified linear stack for a new rendering unless the user requests restacking. Request the sequence if there is only one light and no stack. For a local revision, start from the specified version and preserve pixels outside the correction, including the feathered transition.
+3. Preserve originals, masters, previous revisions and manifests. Use independent working copies in the session directory. Follow the active project rules for Drizzle, naming, retention and export. A native-resolution request disables Drizzle and resampling throughout the production branch.
+4. Save the original-scale or Drizzled linear integration under the project convention, typically `out/catalog_linear_raw_stack.fits`. Use a separate branch directory when that master already exists. Keep float32 through processing and retain the original signal before color, sharpening or stretch.
 
-1. Distingui originali, master, immagini già stirate e anteprime. Controlla manifest SHA-256, spazio, header e registri. Non dedurre linearità dal formato. Un FITS RGB con STACKCNT può essere uno stack completo anche se IMAGETYP è Light e resta BAYERPAT. Se ci sono solo un singolo light e nessuno stack richiedi la sequenza. Non rigenerare un master esistente salvo nuova integrazione richiesta.
-2. Mantieni originali e manifest. Segnala differenze, cerca una copia verificata. Se la sorgente incerta è indispensabile fermati su quel ramo. Non modificare la provenienza per far tornare gli hash. Usa raw/ per gli originali, oppure riferimenti relativi alle librerie esistenti, temp/vN/ per cache, log e prove, script/vN/ per ricette effettive, out/vN/ per risultati. Riserva la prima versione libera senza riutilizzare directory occupate. Imposta TEMP e TMP per il solo processo. Mai pulire senza OK esplicito a lavoro finito.
-3. Per revisione locale parti dalla versione indicata, proteggi il resto e misura differenze fuori maschera. Per una nuova resa torna al lineare. Per un'esportazione già approvata usa esattamente i FITS scelti. Non rifare lo stretch.
-4. Mantieni out/catalog_linear_raw_stack.fits lineare. Se già occupato da un altro ramo, conserva il nuovo in out/<ramo>/catalog_linear_raw_stack.fits. Usa float32 nei passaggi. Per HD e Full HD applica Drizzle 2× durante la registrazione come da progetto, salvo richiesta nativa o impossibilità documentata. Non ingrandire uno stack già fatto. Confronta il beneficio a parità di scala. Distingui ritaglio da variazione di campionamento.
-5. Prepara una base di controllo a bassa elaborazione. Per scelte dubbie confronta varianti sulla stessa zona cambiando un fattore alla volta. Un guadagno di contrasto non dimostra nuova risoluzione. Non introdurre strutture generative. Dichiara stime, interpolazioni, fusioni e limiti. Se il segnale non consente di migliorare, conserva la versione migliore e spiega il vincolo.
+## Evaluate and deliver
 
-## Consegna
+Use a restrained control and compare candidates at matched orientation, scale and display levels. Check the center, faint structures, clean sky, stars and edges at 100%. Provide measurements with their region and limitations. Preserve real structures and disclose estimates, interpolations, blended exposures and model-dependent results.
 
-Per campi stellari produci la coppia RGB FITS float32 normalizzata, stessa geometria e nebulosità, suffissi _con_stelle.fits e _senza_stelle.fits. Per corpi isolati segui il prodotto richiesto e la convenzione locale, non rimuovere satelliti né creare un falso starless. Se il progetto impone due varianti e manca un campo stellare, chiarisci la seconda variante prima della consegna. Mantieni il colore di una sorgente a colori. Nessuna colorizzazione di dati mono senza richiesta.
+For stellar fields deliver matched RGB float32 FITS with and without stars. Use the project's filename convention. English names are the default for new portable projects, and the helper still recognizes historical suffixes. For isolated planets and lunar or solar disks, preserve the requested mono or RGB product and use the single-image workflow. Follow explicit project delivery requirements.
 
-Riapri i FITS in Siril in visualizzazione lineare, controlla il risultato numericamente e al 100%. JPEG temporanei per anteprime. Solo dopo approvazione esplicita esporta i PNG 16 bit per canale, compressione 0, e verifica i pixel. Conserva FITS e revisioni. Aggiorna work.md, README.md e out.sha256 con voci relative aggiuntive, senza sostituire le precedenti. Riporta link diretti ai prodotti, scelte, limiti e cosa è stato realmente verificato.
+Keep previews in the session directory. Export approved versions only, as 16-bit PNG with compression level zero, and verify the decoded pixels against the FITS. Preserve the FITS, record the recipe and append checksums. Report what actually ran, which outputs were verified, and any material limitations.
