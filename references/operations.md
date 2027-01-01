@@ -41,4 +41,5 @@ Run export after the final revision is approved. The pair helper accepts `_with_
 
 Verification checks decoded 16-bit pixel values, PNG chunk integrity and uncompressed DEFLATE blocks. A valid existing export can be verified without rewriting it. A conflicting file requires investigation. After verification append relative SHA-256 entries and link the revision in the archive index.
 
-[Siril commands](https://siril.readthedocs.io/en/stable/Commands.html) · [RC-Astro standalone](https://www.rc-astro.com/stand-alone-rc-astro-tools/)
+- [Siril commands](https://siril.readthedocs.io/en/stable/Commands.html)
+- [RC-Astro standalone](https://www.rc-astro.com/stand-alone-rc-astro-tools/)

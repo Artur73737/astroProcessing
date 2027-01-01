@@ -23,4 +23,7 @@ Inventory SER dimensions, frame count, ColorID, stored bit depth, byte order and
 
 Compare the unsharpened stack with restrained wavelets or PSF-based deconvolution at matched brightness. Check onion rings, crater shadows, halos, Bayer texture and chromatic offset. Treat sharpening and denoise independently. Use a short or independent subset to verify faint features. Preserve an unprocessed control for scientific measurements. Star removal is for stellar fields. Test BlurX and NoiseX on planetary data only when requested and applicable, against a classical control.
 
-[AutoStakkert guides](https://www.autostakkert.com/wp/guides/) · [SER specification](https://free-astro.org/images/5/51/SER_Doc_V3b.pdf) · [AstroSurface](https://astrosurface.com/pageuk.html) · [WinJUPOS workflow](https://www.skyatnightmagazine.com/astrophotography/astrophoto-tips/use-winjupos-derotate-planetary-images)
+- [AutoStakkert guides](https://www.autostakkert.com/wp/guides/)
+- [SER specification](https://free-astro.org/images/5/51/SER_Doc_V3b.pdf)
+- [AstroSurface](https://astrosurface.com/pageuk.html)
+- [WinJUPOS workflow](https://www.skyatnightmagazine.com/astrophotography/astrophoto-tips/use-winjupos-derotate-planetary-images)

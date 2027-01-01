@@ -20,4 +20,5 @@ When original frames are available, integrate independent groups and look for th
 
 For local edits verify a difference image outside the full mask and feather. Inspect each channel for nonfinite values, black and white clipping, and actual bit depth. Preserve negative samples in valid linear intermediates. Reopen FITS in linear display. For photometry and astrometry use calibrated linear products with validated geometry. Preserve a clear distinction between measurements and aesthetic renders.
 
-[Signal and noise](https://siril.org/tutorials/signal-to-noise/) · [Siril deconvolution](https://siril.readthedocs.io/en/stable/processing/deconvolution.html)
+- [Signal and noise](https://siril.org/tutorials/signal-to-noise/)
+- [Siril deconvolution](https://siril.readthedocs.io/en/stable/processing/deconvolution.html)
