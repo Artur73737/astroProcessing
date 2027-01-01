@@ -22,3 +22,13 @@ For local edits verify a difference image outside the full mask and feather. Ins
 
 - [Signal and noise](https://siril.org/tutorials/signal-to-noise/)
 - [Siril deconvolution](https://siril.readthedocs.io/en/stable/processing/deconvolution.html)
+
+## Noise across the scale of a feature
+
+Run aperture measurements on valid, clean sky in matched linear units, after confirming the orientation. Repeat for independent sky regions. Choose radii covering the approximate angular scale of the feature, using different pixel radii where sampling differs.
+
+~~~text
+python scripts/aperture_noise.py stack.fits --roi 700 100 200 150 --radii 2 4 8
+~~~
+
+Compare robust aperture-sum variation with the independent-pixel estimate. The ratio can reflect correlated noise, gradients and unresolved structure. The helper does not identify clean sky automatically. Exclude stars, nebulosity, borders and mixed-coverage regions before using it. Apply the same aperture layout when comparing registered arrays. Use the measured aperture noise with separately measured signal if estimating a detection significance.

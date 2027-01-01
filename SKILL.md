@@ -13,6 +13,9 @@ Respond in the user's language. Identify the exact target and acquisition sessio
 | Deep sky, Seestar, mosaics, comets, HDR | [Deep-sky processing](references/deep-sky.md) |
 | SER, planets, Moon, Sun | [Planetary processing](references/planetary.md) |
 | Revisions, artifacts and comparisons | [Quality control](references/quality-control.md) |
+| Observatory calibration, mosaics and faint detail | [Observatory methods](references/observatory-methods.md) |
+| Planetary derotation, solar processing and cartography | [Advanced planetary processing](references/advanced-planetary.md) |
+| Target-specific choices and artifact triage | [Processing decisions](references/processing-decisions.md) |
 | Tool selection or a missing capability | [Tool guide](references/tools.md) |
 
 ## Select the starting point

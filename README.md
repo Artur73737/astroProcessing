@@ -44,6 +44,9 @@ Open your astrophotography workspace in Codex and give the skill a target and so
 - [Planetary, lunar and solar processing](references/planetary.md)
 - [Quality control](references/quality-control.md)
 - [Operations and archive conventions](references/operations.md)
+- [Observatory methods](references/observatory-methods.md)
+- [Advanced planetary processing](references/advanced-planetary.md)
+- [Processing decisions](references/processing-decisions.md)
 - [Tool selection guide](references/tools.md)
 
 </details>
@@ -56,6 +59,7 @@ Siril and standalone RC-Astro cover the main stellar-field workflow. The tool gu
 | --- | --- |
 | [inventory.py](scripts/inventory.py) | Read FITS and SER metadata, check payload sizes and calculate optional SHA-256 digests |
 | [compare.py](scripts/compare.py) | Measure fine variation, background RGB medians and local contrast in aligned FITS regions |
+| [aperture_noise.py](scripts/aperture_noise.py) | Measure sky fluctuations across multiple aperture sizes |
 | [pair.py](scripts/pair.py) | Reserve revisions, verify matched FITS, and export or verify 16-bit RGB and grayscale PNGs |
 
 ```text
