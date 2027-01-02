@@ -27,10 +27,10 @@ def luminance(image):
     return image.mean(axis=0) if image.ndim == 3 else image
 
 
-def compare_common_signal(sharp, starless):
+def compare_common_signal(sharp, starless, search_radius=24):
     """Compare small translations using a trimmed residual in the same linear units."""
     a, b = luminance(sharp), luminance(starless)
-    limit = min(24, (min(a.shape) - 24) // 2)
+    limit = min(search_radius, (min(a.shape) - 24) // 2)
     limit -= limit % 2
     margin = limit + 2
     y = np.arange(margin, a.shape[0] - margin, max(1, a.shape[0] // 128))
@@ -66,6 +66,44 @@ def compare_common_signal(sharp, starless):
             f"Common-signal comparison finds displacement at the search boundary: {best} px"
         )
     return best
+
+
+def verify_phase_candidate(sharp, starless, dx, dy):
+    """Check a phase-suggested displacement against zero on identical overlap."""
+    a, b = luminance(sharp), luminance(starless)
+    height, width = a.shape
+    # OpenCV reports the shift from sharp to starless; sample sharp in reverse.
+    cx, cy = -round(dx), -round(dy)
+    if max(abs(cx), abs(cy)) < 2:
+        return None
+    offsets = [(cx + u, cy + v) for u in (-1, 0, 1) for v in (-1, 0, 1)]
+    x0 = max(0, -min(x for x, _ in offsets))
+    y0 = max(0, -min(y for _, y in offsets))
+    x1 = width - max(0, max(x for x, _ in offsets))
+    y1 = height - max(0, max(y for _, y in offsets))
+    if min(x1 - x0, y1 - y0) < 24:
+        return None
+    y = np.arange(y0, y1, max(1, (y1 - y0) // 128))
+    x = np.arange(x0, x1, max(1, (x1 - x0) // 128))
+    ref = b[np.ix_(y, x)].astype("float64")
+    contrast = float(np.percentile(ref, 95) - np.percentile(ref, 5))
+    numerical_floor = 64 * np.finfo("float32").eps * max(float(np.max(abs(ref))), 1e-12)
+    if contrast <= numerical_floor:
+        return None
+    keep = int(0.85 * ref.size)
+
+    def score(sx, sy):
+        difference = a[np.ix_(y + sy, x + sx)] - ref
+        residual = np.abs(difference - np.median(difference)).ravel()
+        return float(np.partition(residual, keep - 1)[:keep].mean())
+
+    zero = score(0, 0)
+    candidate = min(offsets, key=lambda offset: score(*offset))
+    shifted = score(*candidate)
+    # Require both a relative improvement and one above the numeric/scene floor.
+    if zero - shifted > max(0.35 * zero, 0.005 * contrast, numerical_floor):
+        return candidate
+    return None
 
 
 def landmark_centroid(image, x, y, radius):
@@ -148,6 +186,8 @@ def check_registration(sharp, starless, *, allow_inconclusive=False):
 
     def fallback(reason):
         shift = compare_common_signal(sharp, starless)
+        if shift is None and min(height, width) >= 128:
+            shift = compare_common_signal(sharp, starless, search_radius=48)
         if shift is None:
             return inconclusive(reason)
         if shift != (0, 0):
@@ -168,6 +208,12 @@ def check_registration(sharp, starless, *, allow_inconclusive=False):
         raise ValueError(
             f"Stellar split inputs appear misregistered ({dx:.2f}, {dy:.2f} px). Align the layers before subtraction."
         )
+    if np.isfinite([dx, dy, response]).all() and response < 0.45:
+        candidate = verify_phase_candidate(sharp, starless, dx, dy)
+        if candidate is not None:
+            raise ValueError(
+                f"A displacement near the phase candidate ({candidate} px) reduces the common-signal residual. Align before subtraction."
+            )
     if not np.isfinite([dx, dy, response]).all() or response < 0.45:
         return fallback(
             f"estimated shift {dx:.3f}, {dy:.3f} px, phase response {response:.3f}"

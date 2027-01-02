@@ -153,6 +153,56 @@ class Helpers(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "disagree"):
             check_landmarks(np.roll(features, 2, axis=1) + stars, features, points, 7)
 
+    def test_stellar_override_checks_phase_candidates_and_wide_search(self):
+        from unittest.mock import patch
+
+        from stars import check_registration
+
+        y, x = np.indices((192, 192))
+        star_layer = sum(
+            0.16 * np.exp(-((x - u) ** 2 + (y - v) ** 2) / 8)
+            for u, v in [(35, 42), (95, 65), (120, 125), (70, 140), (140, 45)]
+        )
+        backgrounds = (
+            0.012
+            + 0.0004 * np.exp(-((x - 76) ** 2 + (y - 78) ** 2) / 1200)
+            + 0.00003 * np.sin(x / 5) * np.cos(y / 7),
+            0.012 + 0.02 * np.exp(-((x - 76) ** 2 + (y - 78) ** 2) / 850),
+        )
+        for field in backgrounds:
+            self.assertNotIn("WARNING", check_registration(field + star_layer, field))
+            for shift in (9, -9, 12, 20, 40, -40):
+                moved = np.roll(field + star_layer, shift, axis=1)
+                for override in (False, True):
+                    with (
+                        self.subTest(
+                            shift=shift, override=override, contrast=field.std()
+                        ),
+                        self.assertRaisesRegex(
+                            ValueError,
+                            "Align before subtraction|misregistered|boundary",
+                        ),
+                    ):
+                        check_registration(moved, field, allow_inconclusive=override)
+            for dy, dx in ((9, 0), (40, 0), (-40, 0), (9, 9), (-40, 40), (40, 40)):
+                with self.assertRaisesRegex(
+                    ValueError, "Align before subtraction|misregistered|boundary"
+                ):
+                    check_registration(
+                        np.roll(field + star_layer, (dy, dx), axis=(0, 1)),
+                        field,
+                        allow_inconclusive=True,
+                    )
+            with (
+                patch("stars.cv2.phaseCorrelate", return_value=((-40.0, 0.0), 0.40)),
+                self.assertRaisesRegex(ValueError, "phase candidate"),
+            ):
+                check_registration(
+                    np.roll(field + star_layer, 40, axis=1),
+                    field,
+                    allow_inconclusive=True,
+                )
+
     def test_blended_star_and_group_flux_warning(self):
         yy, xx = np.indices((25, 25))
         field = np.exp(-((xx - 12) ** 2 + (yy - 12) ** 2) / 8)
