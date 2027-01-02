@@ -104,3 +104,7 @@ subject/
 ```
 
 </details>
+
+## License
+
+The skill documentation and software are licensed under [GNU GPL version 3](LICENSE) (GPL-3.0-only). The Rosette example photograph is excluded from that license. Third-party applications and models retain their own licenses.
