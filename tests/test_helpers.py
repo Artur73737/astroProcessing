@@ -88,6 +88,35 @@ class Helpers(unittest.TestCase):
             )
             self.invoke("manifest", "create", manifest, data.name, ok=False)
 
+    def test_mono_stellar_workflow(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work) / "out" / "v1"
+            folder.mkdir(parents=True)
+            data = np.full((32, 32), 0.012, dtype="f")
+            sharp = data.copy()
+            sharp[14:17, 14:17] += 0.04
+            sharp[3, 3] -= 0.001
+            header = fits.Header({"ROWORDER": "TOP-DOWN"})
+            fits.writeto(folder / "sharp.fits", sharp, header)
+            fits.writeto(folder / "neb.fits", data, header)
+            layer = folder / "layer.fits"
+            self.invoke(
+                "stars", "extract", folder / "sharp.fits", folder / "neb.fits", layer
+            )
+            self.assertLess(fits.getdata(layer)[3, 3], 0)
+            np.testing.assert_allclose(fits.getdata(layer) + data, sharp)
+            self.invoke(
+                "stars",
+                "render",
+                folder / "neb.fits",
+                layer,
+                folder / "target",
+                "--black",
+                ".012",
+            )
+            self.invoke("pair", "export", folder, "--approved")
+            self.invoke("pair", "verify", folder)
+
     def test_pair_image_extension(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work) / "out" / "v1"

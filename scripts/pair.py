@@ -86,6 +86,10 @@ def require_distinct(paths, display):
     ):
         left, right = image_hdu(first).data, image_hdu(second).data
         changed = 0
+        if left.ndim == 2:
+            left = left[None]
+        if right.ndim == 2:
+            right = right[None]
         if paths[0][1] == "BOTTOM-UP":
             left = left[:, ::-1, :]
         if paths[1][1] == "BOTTOM-UP":
@@ -133,12 +137,10 @@ def pair(folder, export, single=None, fallback=None):
         with fits.open(p, memmap=True) as hdus:
             hdu = image_hdu(hdus)
             d, h = hdu.data, hdu.header
-        if single and d.ndim == 2:
+        if d.ndim == 2:
             d = d[None]
         require(
-            d.ndim == 3
-            and d.shape[0] in ((1, 3) if single else (3,))
-            and h["BITPIX"] == -32,
+            d.ndim == 3 and d.shape[0] in (1, 3) and h["BITPIX"] == -32,
             "Expected float32 FITS with the required channel count",
         )
         require(

@@ -38,3 +38,16 @@ The arm contrast proxy rises about 3.8% with the revised boundary-safe metric. T
 ## Verification notes
 
 Siril verification ended with `Script execution finished successfully`. The v4 finished with finite pixels and zero samples equal to 0 or 1 in both deliverables. The run log is `script/v4/diagnostics/verify.log`. A separate local probe of the same installed `rc-astro.exe` on a 256 × 256 C50 master crop accepted `--ml-version 3.1`, reported `NoiseXTerminator, ML version 3.1` and wrote its requested output. Check installed help and model inventory on other systems.
+
+## Independent group and aperture records
+
+The group averages used 55 and 54 exposures. The recorded minimum / 10th percentile / median valid-input counts for the comparison grid were 19 / 54 / 55 and 19 / 53 / 54. Both groups supported the contrast gate. This historical run did not record group correlation or half-difference MAD, and the temporary group arrays were later cleaned. Recreate registered exposures before reporting those quantities.
+
+The original aperture-sum MAD log, before planar detrending became the default, gave the same values for v3 and v4 in the two retained sky patches.
+
+| Sky ROI origin | Radius 2 px | Radius 4 px | Radius 8 px |
+| --- | ---: | ---: | ---: |
+| 350,150 | 0.030452 | 0.096037 | 0.340547 |
+| 820,250 | 0.028897 | 0.098387 | 0.339655 |
+
+For those historical values, rerun with `--keep-gradient`. The default detrended values answer a separate question about variation after removal of a plane.

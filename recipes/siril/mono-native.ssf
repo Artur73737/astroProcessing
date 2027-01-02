@@ -1,0 +1,7 @@
+requires 1.4.0
+set32bits
+link lights
+calibrate lights -dark=../master-dark.fit
+register pp_lights -2pass
+seqapplyreg pp_lights -framing=cog
+stack r_pp_lights rej w 3 3 -norm=addscale -32b -out=../linear-master.fit

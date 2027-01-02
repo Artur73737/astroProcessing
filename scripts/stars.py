@@ -1,0 +1,106 @@
+"""Extract a signed stellar layer and render a matched FITS pair."""
+
+import argparse
+from pathlib import Path
+
+import numpy as np
+from astropy.io import fits
+from fits_regions import cli, image_hdu, orientation
+
+
+def read(path, fallback):
+    with fits.open(path, memmap=True) as hdus:
+        hdu = image_hdu(hdus)
+        data = np.asarray(hdu.data, dtype=np.float32)
+        header = hdu.header.copy()
+    order = orientation(header, fallback)
+    if data.ndim != 2 and (data.ndim != 3 or data.shape[0] != 3):
+        raise ValueError("Expected mono or RGB FITS")
+    if not np.isfinite(data).all():
+        raise ValueError("Expected finite FITS samples")
+    header["ROWORDER"] = "TOP-DOWN"
+    return (data[..., ::-1, :] if order == "BOTTOM-UP" else data), header
+
+
+def tone(data, softness, sky):
+    """Apply one global asinh curve with a soft toe and continuous shoulder."""
+    signal = np.arcsinh(data / softness)
+    display = sky + (1 - sky) * 0.26 * np.maximum(signal, 0)
+    display = np.where(signal < 0, sky * np.exp(np.minimum(signal, 0)), display)
+    return np.where(
+        display > 0.75, 0.75 + 0.245 * np.tanh((display - 0.75) / 0.245), display
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["extract", "render"])
+    parser.add_argument("first", type=Path)
+    parser.add_argument("second", type=Path)
+    parser.add_argument(
+        "output", type=Path, help="Layer filename for extract, filename stem for render"
+    )
+    parser.add_argument("--order", choices=["TOP-DOWN", "BOTTOM-UP"])
+    parser.add_argument("--softness", type=float, default=0.005)
+    parser.add_argument("--sky", type=float, default=0.075)
+    parser.add_argument(
+        "--black", type=float, default=0.0, help="Linear level mapped to the sky point"
+    )
+    args = parser.parse_args()
+    a, hdr = read(args.first, args.order)
+    b, _ = read(args.second, args.order)
+    if a.shape != b.shape:
+        raise ValueError("Inputs must share their pixel grid and channel layout")
+    # Output arrays are in display order. Carry provenance without copying an
+    # astrometric solution that may use a different pixel orientation.
+    hdr = fits.Header(
+        {
+            key: hdr[key]
+            for key in ("OBJECT", "FILTER", "EXPTIME", "LIVETIME", "ROWORDER")
+            if key in hdr
+        }
+    )
+    if args.action == "extract":
+        data = a - b
+        hdr.add_history(
+            "Signed stellar layer = sharpened linear - pre-denoise starless linear"
+        )
+        fits.writeto(args.output, data, hdr)
+        print(f"Layer range {data.min():.7g} to {data.max():.7g}")
+        return
+    if (
+        not np.isfinite([args.softness, args.sky, args.black]).all()
+        or args.softness <= 0
+        or not 0 < args.sky < 0.75
+    ):
+        raise ValueError("Use finite settings, softness > 0 and 0 < sky < 0.75")
+    outputs = [
+        args.output.with_name(args.output.name + suffix)
+        for suffix in ("_with_stars.fits", "_starless.fits")
+    ]
+    if any(p.exists() or p.is_symlink() for p in outputs):
+        raise ValueError("Both output filenames must be unused")
+    hdr.add_history(
+        f"Matched asinh stretch, black={args.black}, softness={args.softness}, sky={args.sky}"
+    )
+    if not np.isfinite(a + b).all():
+        raise ValueError("Linear addition overflows")
+    created = []
+    try:
+        for path, data in zip(outputs, (a + b, a), strict=True):
+            with path.open("xb"):
+                created.append(path)
+            fits.writeto(
+                path,
+                tone(data - args.black, args.softness, args.sky).astype("float32"),
+                hdr,
+                overwrite=True,
+            )
+    except Exception:
+        for path in created:
+            path.unlink()
+        raise
+
+
+if __name__ == "__main__":
+    cli(main)

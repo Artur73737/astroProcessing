@@ -51,3 +51,28 @@ Apply the final display stretch to working copies before exporting. A linear FIT
 Use `python scripts/manifest.py create path/to/raw.sha256 raw/light/frame.fit` to create a new manifest without overwriting one. Paths are relative to the manifest. Use `python scripts/manifest.py verify path/to/raw.sha256` for existing manifests.
 
 Manifest verification confines resolved paths to the manifest directory by default. For a known shared calibration library, pass `--root` with the common archive directory. This also applies to prior manifests containing sibling paths.
+
+## Stellar extraction and recomposition
+
+Check exact geometry on matched sky and stellar landmarks before passing EXE outputs between tools. The sharpened and StarX images must use the same grid, linear scale and offset. Extract the signed layer before applying NoiseX or another treatment to the nebula. Extract once, inspect the residual for negative bowls, duplicate centers and leaked filaments, and compare the reconstruction with the original sharpened layer. A split or doubled center calls for a return to alignment or a gentler star-separation branch.
+
+~~~text
+python scripts/stars.py extract sharp.fits nebula.fits stars.fits
+python scripts/stars.py render clean.fits stars.fits out/v1/target --black 0.012 --softness 0.005
+python scripts/pair.py check out/v1
+~~~
+
+Use the measured linear sky for black and tune softness against the target. Render adds the signed layer before one shared display curve and writes float32 mono or RGB FITS. With the original pre-denoise nebula, signed addition reconstructs the sharpened image up to float rounding. With the treated nebula, only the nebular base changes. The helper strips spatial WCS from display derivatives. Retain the astrometric master. Inspect the result with and without stars. A mono pair stays mono wherever the toolchain supports separation. If an external tool only accepts three planes, verify its documented input support and use equal channels on a temporary copy only if supported. Check channel agreement before returning to mono.
+
+Measure sky with `aperture_noise.py` and stellar profiles or independent groups with `measure_detail.py`. See [quality control](quality-control.md) for arguments and interpretation. If RC-Astro or a licensed model is unavailable, preserve the linear master and report the blocked stage. Continue with suitable diagnostic work or a user-authorized alternative from the tool guide.
+
+## Tested Siril starting point
+
+The [native mono recipe](../recipes/siril/mono-native.ssf) uses Siril 1.4 and eight or more suitable light frames as a practical starting point. Run from a fresh working directory containing only mono FITS lights. Put a compatible master dark in its parent as `master-dark.fit`. The output is `linear-master.fit` in the parent. This recipe assumes one filter, consistent settings and sufficient stars. It uses no flats, CFA debayer or Drizzle. Adapt deliberately for those cases. Use a fresh session to prevent overwrites. Inspect calibration, registration, stack count and acceptance before promoting the resulting master.
+
+~~~text
+siril-cli -d /path/to/session/lights -s /absolute/path/to/recipes/siril/mono-native.ssf
+python recipes/siril/smoke.py /absolute/path/to/siril-cli
+~~~
+
+The smoke test creates disposable synthetic inputs. It checks stack count, dimensions, float32 storage and calibrated background after registration. For PixInsight see [the operator workflow](pixinsight.md).

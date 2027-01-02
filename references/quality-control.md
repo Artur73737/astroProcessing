@@ -45,3 +45,7 @@ Use your own measured coordinates. Sample at least five isolated, unsaturated st
 Group mode reports a translation estimate, phase response, high-pass correlation and half-difference MAD. Compare groups with matched flux scales and independent inputs. Low phase response or strong distortion requires inspection or local checks. A successful shift estimate alone does not establish feature authenticity. Report group metrics only for the region and filter measured.
 
 For stellar widths, pass `--saturation` in the FITS pixel units if the detector or processing clipping limit is known. The helper also honors SATURATE and rejects obvious flat-topped cores. Resampling or smoothing can conceal saturation. Verify bright cores against original exposures. For independent groups, keep frame ID lists and verify they are disjoint. The helper rejects duplicate file identities and identical ROI pixels.
+
+## Acceptance
+
+Reject a render when an edge doubles, a clipped core grows, or a putative feature is missing in the independent inputs where it should be detectable. Accept a contrast change when it improves the intended structure at matched scale, preserves bright-star shapes and stays within the agreed sky-noise trade-off. Stop increasing strength once additional contrast is confined to noise or gives a worse result on the comparison crops.

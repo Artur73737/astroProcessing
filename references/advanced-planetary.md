@@ -22,3 +22,7 @@
 Mission cartography uses observing geometry and radiometrically calibrated inputs. Use documented projection and ephemeris for a mapping deliverable. Check longitude convention, pole orientation, epoch and limb overlap. For lunar mosaics compare craters in each overlap and let mismatched illumination constrain blending. Photometric normalization depends on the viewing and illumination geometry. Avoid revealing alleged topography by high-pass filtering alone. Leave any unobserved surface blank or explicitly labeled.
 
 [USGS map projection](https://astrogeology.usgs.gov/docs/how-to-guides/image-processing/map-projecting-images/) · [USGS photometric correction](https://isis.astrogeology.usgs.gov/9.0.0/Application/presentation/Tabbed/photomet/photomet.html)
+
+## Practical rotation trigger
+
+As an initial trial threshold, compare short stacks with derotation when a tracked feature moves roughly half the measured PSF width over the planned interval, or about one pixel for a two-pixel PSF. Check the actual limb and feature displacement. If the geometry or time is uncertain, use the short stack and record why.

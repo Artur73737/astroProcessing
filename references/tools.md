@@ -17,3 +17,7 @@ Choose tools by the processing problem. Inspect the installed version, dependenc
 | Astropy, NumPy and OpenCV | Inspect headers, preserve WCS, calculate ROI statistics and verify exported PNGs | Data scaling, precision, array orientation and RGB/BGR order. [Astropy CCD reduction](https://docs.astropy.org/projects/ccdproc/en/stable/reduction_toolbox.html) |
 
 For a GUI-only function, record the version and manual settings you actually used. Confirm executable and model availability before assigning a tool to a run. Keep source data local unless the user authorizes a remote service.
+
+## When a tool is unavailable
+
+Use Siril CLI for supported calibration, registration and integration when PixInsight is absent. If the CLI is unavailable, preserve the inputs and record an equivalent GUI recipe only if the installed program supports it. For missing plate-solving catalogs, continue with relative registration where viable and defer SPCC or use documented relative color. If StarX cannot run, use an authorized alternate separation tool or pause the starless branch and preserve the complete image. If noise reduction is unavailable, use restrained stretch with a measured noise baseline. Declare any change of tool or model in the work log.

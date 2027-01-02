@@ -47,6 +47,8 @@ Open your astrophotography workspace in Codex and give the skill a target and so
 - [Observatory methods](references/observatory-methods.md)
 - [Advanced planetary processing](references/advanced-planetary.md)
 - [Processing decisions](references/processing-decisions.md)
+- [PixInsight workflow](references/pixinsight.md)
+- [Siril native mono recipe](recipes/siril/mono-native.ssf)
 - [Tool selection guide](references/tools.md)
 
 </details>
@@ -62,6 +64,7 @@ Siril and standalone RC-Astro cover the main stellar-field workflow. The tool gu
 | [aperture_noise.py](scripts/aperture_noise.py) | Measure sky fluctuations across multiple aperture sizes |
 | [measure_detail.py](scripts/measure_detail.py) | Measure stellar widths and check alignment and structure agreement across independent stacks |
 | [manifest.py](scripts/manifest.py) | Create and check SHA-256 manifests |
+| [stars.py](scripts/stars.py) | Extract a signed stellar layer and render matched mono or RGB pairs |
 | [pair.py](scripts/pair.py) | Reserve revisions, verify matched FITS, and export or verify 16-bit RGB and grayscale PNGs |
 
 ```text

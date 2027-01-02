@@ -27,3 +27,7 @@ Compare the unsharpened stack with restrained wavelets or PSF-based deconvolutio
 - [SER specification](https://free-astro.org/images/5/51/SER_Doc_V3b.pdf)
 - [AstroSurface](https://astrosurface.com/pageuk.html)
 - [WinJUPOS workflow](https://www.skyatnightmagazine.com/astrophotography/astrophoto-tips/use-winjupos-derotate-planetary-images)
+
+## Pick a stack fraction
+
+Compare roughly 10%, 25% and 50% at matched brightness and sampling. Prefer the larger set if stable crater or belt edges stay equally distinct and the sky or quiet-surface noise falls. Move toward 10% when poorer frames create reproducible blur or ringing after identical sharpening. If different features favor different fractions, report that trade-off and preserve the plain stacks.
