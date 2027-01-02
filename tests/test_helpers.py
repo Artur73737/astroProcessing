@@ -136,6 +136,13 @@ class Helpers(unittest.TestCase):
                 ValueError, "displacement|misregistered|Inconclusive"
             ):
                 check_registration(np.roll(diffuse + stars, shift, axis=1), diffuse)
+        for shift in (12, -12, 19, 24):
+            with self.assertRaisesRegex(ValueError, "displacement|misregistered"):
+                check_registration(
+                    np.roll(diffuse + stars, shift, axis=1),
+                    diffuse,
+                    allow_inconclusive=True,
+                )
         points = [(37, 50), (100, 50), (75, 110)]
         features = sum(
             0.04 * np.exp(-((x - u) ** 2 + (y - v) ** 2) / 8) for u, v in points

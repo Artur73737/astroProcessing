@@ -30,21 +30,29 @@ def luminance(image):
 def compare_common_signal(sharp, starless):
     """Compare small translations using a trimmed residual in the same linear units."""
     a, b = luminance(sharp), luminance(starless)
-    margin = 10
-    stride = max(1, min(a.shape) // 256)
-    y = np.arange(margin, a.shape[0] - margin, stride)
-    x = np.arange(margin, a.shape[1] - margin, stride)
+    limit = min(24, (min(a.shape) - 24) // 2)
+    limit -= limit % 2
+    margin = limit + 2
+    y = np.arange(margin, a.shape[0] - margin, max(1, a.shape[0] // 128))
+    x = np.arange(margin, a.shape[1] - margin, max(1, a.shape[1] // 128))
     ref = b[np.ix_(y, x)].astype("float64")
     contrast = float(np.percentile(ref, 95) - np.percentile(ref, 5))
     if contrast <= 64 * np.finfo("float32").eps * max(float(np.max(abs(ref))), 1e-12):
         return None
     keep = int(0.85 * ref.size)
-    scores = {}
-    for dy in range(-8, 9):
-        for dx in range(-8, 9):
-            difference = a[np.ix_(y + dy, x + dx)] - ref
-            residual = np.abs(difference - np.median(difference)).ravel()
-            scores[dx, dy] = float(np.partition(residual, keep - 1)[:keep].mean())
+
+    def score(dx, dy):
+        difference = a[np.ix_(y + dy, x + dx)] - ref
+        residual = np.abs(difference - np.median(difference)).ravel()
+        return float(np.partition(residual, keep - 1)[:keep].mean())
+
+    coarse = range(-limit, limit + 1, 2)
+    scores = {(dx, dy): score(dx, dy) for dy in coarse for dx in coarse}
+    for cx, cy in sorted(scores, key=scores.get)[:3]:
+        for dx in range(max(-limit, cx - 1), min(limit, cx + 1) + 1):
+            for dy in range(max(-limit, cy - 1), min(limit, cy + 1) + 1):
+                if (dx, dy) not in scores:
+                    scores[dx, dy] = score(dx, dy)
     ranked = sorted(scores, key=scores.get)
     best, second = ranked[:2]
     error = scores[best]
@@ -53,7 +61,7 @@ def compare_common_signal(sharp, starless):
         0.0001 * scale, 0.12 * error
     ):
         return None
-    if max(map(abs, best)) == 8:
+    if max(map(abs, best)) == limit:
         raise ValueError(
             f"Common-signal comparison finds displacement at the search boundary: {best} px"
         )

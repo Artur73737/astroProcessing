@@ -54,12 +54,23 @@ Manifest verification confines resolved paths to the manifest directory by defau
 
 ## Stellar extraction and recomposition
 
-Check exact geometry on matched sky and stellar landmarks before passing EXE outputs between tools. The sharpened and StarX images must use the same grid, linear scale and offset. Extract the signed layer before applying NoiseX or another treatment to the nebula. The extractor checks global phase correlation first. At low confidence, it compares trimmed residuals over integer translations within eight pixels, discarding the largest 15% of residuals to reduce the influence of stars. It requires measurable common contrast and an unambiguous minimum. This fallback checks whole-pixel translation. Inspect subpixel registration, scale, rotation and local doubles separately. For common compact bright knots, pass at least three well-separated `--landmark X,Y` coordinates in top-left pixel order and optionally `--landmark-radius 8`. The two intensity-weighted centroids must agree to within 0.85 pixel at every supplied landmark. Choose knots present in both inputs, away from removed stars. A featureless reference remains inconclusive. Use `--allow-inconclusive-alignment` only after independently establishing registration. A detected shift still stops extraction. Extract once, inspect the residual for negative bowls, duplicate centers and leaked filaments, and compare the reconstruction with the original sharpened layer. A split or doubled center calls for a return to alignment or a gentler star-separation branch.
+1. **Prepare the split.** Keep sharp and StarX starless on the same grid, linear scale and offset. Extract the signed stellar layer before running NoiseX on the nebula.
+2. **Check alignment.** Phase correlation runs first. With low confidence, the helper searches up to 24 pixels in either direction and compares trimmed residuals, reducing the effect of removed stars. A detected shift stops extraction even with the inconclusive-alignment override. Inspect rotation, scale and local doubles separately.
+3. **If extraction stops, act on the reason.** For a detected shift, realign the inputs and rerun. If automatic matching is inconclusive, supply at least three well-separated compact bright knots visible in both files. Use zero-based coordinates from the top left. Each centroid pair must agree within 0.85 pixel. If neither method can establish alignment, stop unless you have checked it independently. Only then use `--allow-inconclusive-alignment`.
+4. **Inspect the split and recombine.** Check the residual for negative bowls, duplicate centers and leaked filaments. Compare the reconstruction with the original sharpened layer. Doubled centers call for checking alignment and repeating the separation if needed.
+
+For automatic alignment checks:
 
 ~~~text
 python scripts/stars.py extract sharp.fits nebula.fits stars.fits
 python scripts/stars.py render clean.fits stars.fits out/v1/target --black 0.012 --softness 0.005
 python scripts/pair.py check out/v1
+~~~
+
+If automatic matching is inconclusive, replace the example coordinates with measured knots that are visible in both files:
+
+~~~text
+python scripts/stars.py extract sharp.fits nebula.fits stars.fits --landmark 145,220 --landmark 410,305 --landmark 580,162 --landmark-radius 8
 ~~~
 
 Use the measured linear sky for black and tune softness against the target. Render adds the signed layer before one shared display curve and writes float32 mono or RGB FITS. With the original pre-denoise nebula, signed addition reconstructs the sharpened image up to float rounding. With the treated nebula, only the nebular base changes. The helper strips spatial WCS from display derivatives. Retain the astrometric master. Inspect the result with and without stars. A mono pair stays mono wherever the toolchain supports separation. If an external tool only accepts three planes, verify its documented input support and use equal channels on a temporary copy only if supported. Check channel agreement before returning to mono.
