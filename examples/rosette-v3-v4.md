@@ -10,6 +10,12 @@ This example starts with an existing integrated LP master from 109 exposures of 
 4. Apply the linear-guided stretch and retain the established v3 background in low-signal areas with a gradual mask. Recompose the separately processed star layer. Keep the two RGB float32 FITS renderings in `out/v4`. The reuse of v3 sky makes this comparison a test of the rendering on the target, with a controlled sky baseline.
 5. Check the FITS in Siril and compare identically positioned crops at 100%. The before/after crop for the arm uses x=425, y=1450, width=450 and height=350. Display both with the same transfer function.
 
+## Before and after
+
+![Rosette arm at native scale, v3 on the left and v4 on the right](rosette-v3-v4.jpg)
+
+The left panel is v3 and the right panel is v4. Both are starless display crops at 100%. The JPEG is for illustration. The measurements below use the FITS files.
+
 ## Reproduce the measurements
 
 Run these commands from the C50 directory with `<skill>` replaced by the checkout path.
@@ -27,7 +33,7 @@ python <skill>/scripts/pair.py check out/v4
 | Arm 3–12 pixel contrast proxy | 0.0385882 | 0.0400713 |
 | Arm MAD1, includes texture | 0.00406031 | 0.00423681 |
 
-The arm contrast proxy rises about 3.8% with the revised boundary-safe metric. This measures a rendering change. Both data branches came from the same native integration. Photographs and FITS inputs live in the author's archive.
+The arm contrast proxy rises about 3.8% with the revised boundary-safe metric. This measures a rendering change. Both data branches came from the same native integration. The full-resolution photographs and FITS inputs live in the author's archive.
 
 ## Verification notes
 

@@ -43,3 +43,9 @@ Verification checks decoded 16-bit pixel values, PNG chunk integrity and uncompr
 
 - [Siril commands](https://siril.readthedocs.io/en/stable/Commands.html)
 - [RC-Astro standalone](https://www.rc-astro.com/stand-alone-rc-astro-tools/)
+
+## Delivery checks
+
+Apply the final display stretch to working copies before exporting. A linear FITS can be within [0,1] and still look nearly black in a PNG viewer. The user approves a specific rendered revision. The caller passes `--approved` as an explicit attestation of that decision. The flag does not authenticate approval. Pair validation compares pixels in display order and rejects identical pairs, including identical PNG16 quantization at export. Always inspect the removed-star layer and nebulosity manually to establish the quality of separation.
+
+Use `python scripts/manifest.py create path/to/raw.sha256 raw/light/frame.fit` to create a new manifest without overwriting one. Paths are relative to the manifest. Use `python scripts/manifest.py verify path/to/raw.sha256` for existing manifests.

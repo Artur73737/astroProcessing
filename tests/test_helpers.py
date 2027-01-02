@@ -49,6 +49,15 @@ class Helpers(unittest.TestCase):
             self.assertIn("ROWORDER", self.invoke("pair", "check", revision, ok=False))
             args = (revision, "--order", "TOP-DOWN")
             self.invoke("pair", "export", *args, ok=False)
+            self.assertIn("identical", self.invoke("pair", "check", *args, ok=False))
+            self.assertIn(
+                "identical",
+                self.invoke("pair", "export", *args, "--approved", ok=False),
+            )
+            self.assertFalse(list(revision.glob("*.png")))
+            with_star = image.copy()
+            with_star[:, 16, 16] = 0.75
+            fits.writeto(revision / "target_with_stars.fits", with_star, overwrite=True)
             self.invoke("pair", "export", *args, "--approved")
             self.invoke("pair", "verify", *args)
             image[0, 0, 0] = -0.001
@@ -57,6 +66,21 @@ class Helpers(unittest.TestCase):
             self.assertIn(
                 "[0,1]", self.invoke("pair", "export", *args, "--approved", ok=False)
             )
+
+    def test_manifest(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            data = folder / "test frame.fits"
+            data.write_bytes(b"synthetic data")
+            manifest = folder / "raw.sha256"
+            self.invoke("manifest", "create", manifest, data.name)
+            self.invoke("manifest", "verify", manifest)
+            data.write_bytes(b"changed")
+            self.assertIn(
+                "SHA-256 mismatch",
+                self.invoke("manifest", "verify", manifest, ok=False),
+            )
+            self.invoke("manifest", "create", manifest, data.name, ok=False)
 
     def test_no_image_hdu(self):
         with tempfile.TemporaryDirectory() as work:

@@ -79,12 +79,37 @@ def reserve(root):
     print(dirs[0] / name)
 
 
+def require_distinct(paths, display):
+    with (
+        fits.open(paths[0][0], memmap=True) as first,
+        fits.open(paths[1][0], memmap=True) as second,
+    ):
+        left, right = first[0].data, second[0].data
+        if paths[0][1] == "BOTTOM-UP":
+            left = left[:, ::-1, :]
+        if paths[1][1] == "BOTTOM-UP":
+            right = right[:, ::-1, :]
+        for start in range(0, left.shape[1], 64):
+            a = left[:, start : start + 64, :]
+            b = right[:, start : start + 64, :]
+            if display:
+                a = np.rint(a.astype("float64") * 65535)
+                b = np.rint(b.astype("float64") * 65535)
+            if not np.array_equal(a, b):
+                return
+    raise ValueError(
+        "Stellar and starless pixels are identical"
+        + (" after PNG16 quantization" if display else "")
+    )
+
+
 def pair(folder, export, single=None, fallback=None):
     require(
         folder.parent.name == "out" and re.fullmatch(r"v[1-9][0-9]*", folder.name),
         "Specify out/vN",
     )
     frames = []
+    sources = []
     geometry = None
     suffixes = ("_with_stars.fits", "_starless.fits")
     legacy_suffixes = ("_con_stelle.fits", "_senza_stelle.fits")
@@ -122,6 +147,7 @@ def pair(folder, export, single=None, fallback=None):
             geometry is None or geometry == key, "Pair geometry or target name differs"
         )
         geometry = key
+        sources.append((p, order))
         print(
             p.name,
             d.shape,
@@ -152,6 +178,8 @@ def pair(folder, export, single=None, fallback=None):
                 raise ValueError("Missing " + str(target))
             else:
                 frames.append((target, p, order))
+    if not single:
+        require_distinct(sources, bool(export))
     created = []
     try:
         for target, source, order in frames:

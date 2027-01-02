@@ -12,7 +12,7 @@
 Place the repository contents in an `astro-processing` skill directory that Codex can discover, with `SKILL.md` at its root. For a new local copy using the default Codex user directory:
 
 ```powershell
-git clone https://github.com/Artur73737/astroProcessing.git "$HOME/.codex/skills/astro-processing"
+git clone https://github.com/Artur73737/astroProcessing.git "$HOME/.agents/skills/astro-processing"
 ```
 
 Install the image-processing applications required for your workflow. The Python helpers use Astropy, NumPy and OpenCV. Use an existing suitable environment or install the dependencies in a virtual environment.
@@ -61,6 +61,7 @@ Siril and standalone RC-Astro cover the main stellar-field workflow. The tool gu
 | [compare.py](scripts/compare.py) | Measure fine variation, background RGB medians and local contrast in aligned FITS regions |
 | [aperture_noise.py](scripts/aperture_noise.py) | Measure sky fluctuations across multiple aperture sizes |
 | [measure_detail.py](scripts/measure_detail.py) | Measure stellar widths and check alignment and structure agreement across independent stacks |
+| [manifest.py](scripts/manifest.py) | Create and check SHA-256 manifests |
 | [pair.py](scripts/pair.py) | Reserve revisions, verify matched FITS, and export or verify 16-bit RGB and grayscale PNGs |
 
 ```text
