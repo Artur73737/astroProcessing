@@ -49,3 +49,5 @@ For stellar widths, pass `--saturation` in the FITS pixel units if the detector 
 ## Acceptance
 
 Reject a render when an edge doubles, a clipped core grows, or a putative feature is missing in the independent inputs where it should be detectable. Accept a contrast change when it improves the intended structure at matched scale, preserves bright-star shapes and stays within the agreed sky-noise trade-off. Stop increasing strength once additional contrast is confined to noise or gives a worse result on the comparison crops.
+
+For widths, a second local peak at least two pixels from the primary and above both 12% of the primary peak and six sky-noise units causes rejection. Profiles with an axis ratio of at least 1.4 produce a warning for possible blending or tracking blur. Close unresolved blends can still bias moment widths. Inspect the profiles of stars in crowded fields. The group helper estimates the relative flux slope on the aligned ROI when measurable and warns for deviations above 10%. The half-difference still uses the original groups and requires separate photometric normalization before interpretation.

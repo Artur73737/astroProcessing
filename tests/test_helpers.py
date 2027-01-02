@@ -97,6 +97,43 @@ class Helpers(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "misregistered"):
             check_registration(image, np.roll(image, 5, axis=1))
 
+    def test_low_confidence_stellar_alignment_stops_before_writing(self):
+        yy, xx = np.indices((128, 128))
+        smooth = 0.01 + 0.02 * np.exp(-((xx - 62) ** 2 + (yy - 67) ** 2) / 850)
+        stars = sum(
+            0.16 * np.exp(-((xx - x) ** 2 + (yy - y) ** 2) / 8)
+            for x, y in [(30, 35), (60, 110), (103, 72)]
+        )
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            header = fits.Header({"ROWORDER": "TOP-DOWN"})
+            sharp = folder / "sharp.fits"
+            neb = folder / "neb.fits"
+            output = folder / "layer.fits"
+            for background in (np.full_like(smooth, 0.01), smooth):
+                fits.writeto(
+                    sharp,
+                    np.roll(background + stars, 6, axis=1).astype("float32"),
+                    header,
+                    overwrite=True,
+                )
+                fits.writeto(neb, background.astype("float32"), header, overwrite=True)
+                self.invoke("stars", "extract", sharp, neb, output, ok=False)
+                self.assertFalse(output.exists())
+
+    def test_blended_star_and_group_flux_warning(self):
+        yy, xx = np.indices((25, 25))
+        field = np.exp(-((xx - 12) ** 2 + (yy - 12) ** 2) / 8)
+        companion = 0.65 * np.exp(-((xx - 17) ** 2 + (yy - 12) ** 2) / 8)
+        self.assertIn("blends", star_metrics(field + companion)["profile_warning"])
+        separated = 0.65 * np.exp(-((xx - 19) ** 2 + (yy - 12) ** 2) / 8)
+        with self.assertRaisesRegex(ValueError, "Multiple significant peaks"):
+            star_metrics(field + separated)
+        a = np.random.default_rng(42).normal(size=(96, 96))
+        result = group_metrics(a, a * 1.5 + 2, 3)
+        self.assertAlmostEqual(result["flux_scale_b_over_a"], 1.5, delta=0.06)
+        self.assertIn("more than 10%", result["flux_scale_warning"])
+
     def test_mono_stellar_workflow(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work) / "out" / "v1"
@@ -110,7 +147,12 @@ class Helpers(unittest.TestCase):
             fits.writeto(folder / "neb.fits", data, header)
             layer = folder / "layer.fits"
             self.invoke(
-                "stars", "extract", folder / "sharp.fits", folder / "neb.fits", layer
+                "stars",
+                "extract",
+                folder / "sharp.fits",
+                folder / "neb.fits",
+                layer,
+                "--allow-inconclusive-alignment",
             )
             self.assertLess(fits.getdata(layer)[3, 3], 0)
             np.testing.assert_allclose(fits.getdata(layer) + data, sharp)

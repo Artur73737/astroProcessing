@@ -39,6 +39,17 @@ def star_metrics(patch):
     core = patch[peak_y - 1 : peak_y + 2, peak_x - 1 : peak_x + 2]
     if np.count_nonzero(core == patch.max()) >= 3:
         raise ValueError("Star has a flat-topped core, likely saturation")
+    local_maxima = signal == cv2.dilate(signal, np.ones((3, 3), dtype=np.uint8))
+    companions = (
+        local_maxima
+        & (distance < center * 0.75)
+        & (np.hypot(xx - peak_x, yy - peak_y) >= 2)
+        & (signal >= max(0.12 * signal.max(), 6 * noise))
+    )
+    if companions.any():
+        raise ValueError(
+            "Multiple significant peaks in the star ROI. Select an isolated star."
+        )
     weights = np.where(
         (distance < center * 0.75) & (signal > 0.04 * signal.max()), signal, 0
     )
@@ -57,6 +68,11 @@ def star_metrics(patch):
         "minor_fwhm_px": float(2.35482 * np.sqrt(axes[0])),
         "major_fwhm_px": float(2.35482 * np.sqrt(axes[1])),
         "peak": float(patch.max()),
+        "profile_warning": (
+            "Elongated profile (axis ratio >= 1.4); inspect for blends or tracking blur before using the width"
+            if np.sqrt(axes[1] / axes[0]) >= 1.4
+            else None
+        ),
     }
 
 
@@ -85,8 +101,32 @@ def group_metrics(a, b, sigma):
     ]
     if not all(z.std() > 0 for z in bands):
         raise ValueError("Group measurements require nonconstant structure")
+    # Match the translation for flux-scale estimation only. Preserve the
+    # original high-pass arrays for the reported agreement diagnostics.
+    flux_scale = None
+    scale_warning = "Flux-scale comparison inconclusive"
+    if np.isfinite(offset).all() and response >= 0.25 and np.hypot(*offset) <= edge:
+        matrix = np.array([[1.0, 0.0, -offset[0]], [0.0, 1.0, -offset[1]]])
+        aligned = cv2.warpAffine(
+            b, matrix, (b.shape[1], b.shape[0]), flags=cv2.INTER_LINEAR
+        )
+        z = a[edge:-edge, edge:-edge].ravel()
+        w = aligned[edge:-edge, edge:-edge].ravel()
+        z = z - np.median(z)
+        w = w - np.median(w)
+        squared = np.dot(z, z)
+        correlation = np.corrcoef(z, w)[0, 1] if squared > 0 and w.std() > 0 else 0
+        if correlation >= 0.75:
+            flux_scale = float(np.dot(z, w) / squared)
+            scale_warning = (
+                "Estimated flux scales differ by more than 10%; normalize before interpreting the half difference"
+                if not 0.90 <= flux_scale <= 1.10
+                else None
+            )
     diff = (bands[0] - bands[1]) / 2
     return {
+        "flux_scale_b_over_a": flux_scale,
+        "flux_scale_warning": scale_warning,
         "shift_x_px": offset[0],
         "shift_y_px": offset[1],
         "phase_response": response,

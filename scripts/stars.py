@@ -23,11 +23,21 @@ def read(path, fallback):
     return (data[..., ::-1, :] if order == "BOTTOM-UP" else data), header
 
 
-def check_registration(sharp, starless):
+def check_registration(sharp, starless, *, allow_inconclusive=False):
     """Reject clear global translations using diffuse structures common to the layers."""
+
+    def inconclusive(reason):
+        message = f"Inconclusive alignment: {reason}"
+        if not allow_inconclusive:
+            raise ValueError(
+                message
+                + ". Verify local landmarks before using --allow-inconclusive-alignment."
+            )
+        return "WARNING: " + message + ". Caller accepted the manual verification."
+
     height, width = sharp.shape[-2:]
     if min(height, width) < 64:
-        return "Alignment proxy unavailable on grids smaller than 64 pixels"
+        return inconclusive("grid is smaller than 64 pixels")
     bands = []
     for image in (sharp, starless):
         light = image.mean(axis=0) if image.ndim == 3 else image
@@ -37,7 +47,7 @@ def check_registration(sharp, starless):
             cv2.GaussianBlur(light, (0, 0), 2) - cv2.GaussianBlur(light, (0, 0), 12)
         )
     if any(band.std() == 0 for band in bands):
-        return "Alignment proxy unavailable without common contrast"
+        return inconclusive("no measurable common contrast")
     window = cv2.createHanningWindow((width, height), cv2.CV_64F)
     ph, pw = (2 * cv2.getOptimalDFTSize((n + 1) // 2) for n in (height, width))
     pad = ((0, ph - height), (0, pw - width))
@@ -47,6 +57,10 @@ def check_registration(sharp, starless):
     if response >= 0.45 and np.hypot(dx, dy) > 0.85:
         raise ValueError(
             f"Stellar split inputs appear misregistered ({dx:.2f}, {dy:.2f} px). Align the layers before subtraction."
+        )
+    if not np.isfinite([dx, dy, response]).all() or response < 0.45:
+        return inconclusive(
+            f"estimated shift {dx:.3f}, {dy:.3f} px, phase response {response:.3f}"
         )
     return f"Alignment proxy: {dx:.3f}, {dy:.3f} px, phase response {response:.3f}. Inspect local star profiles."
 
@@ -75,7 +89,14 @@ def main():
     parser.add_argument(
         "--black", type=float, default=0.0, help="Linear level mapped to the sky point"
     )
+    parser.add_argument(
+        "--allow-inconclusive-alignment",
+        action="store_true",
+        help="Extract only after independently checking local landmarks",
+    )
     args = parser.parse_args()
+    if args.allow_inconclusive_alignment and args.action != "extract":
+        parser.error("--allow-inconclusive-alignment applies only to extract")
     a, hdr = read(args.first, args.order)
     b, other = read(args.second, args.order)
     for key in ("OBJECT", "FILTER"):
@@ -93,7 +114,11 @@ def main():
         }
     )
     if args.action == "extract":
-        print(check_registration(a, b))
+        print(
+            check_registration(
+                a, b, allow_inconclusive=args.allow_inconclusive_alignment
+            )
+        )
         data = a - b
         hdr.add_history(
             "Signed stellar layer = sharpened linear - pre-denoise starless linear"

@@ -1,9 +1,9 @@
 <h1 align="center">Astro Processing</h1>
 <p align="center">A Codex skill for deep-sky, planetary, lunar, and solar image processing</p>
 <p align="center">
-  <a href="#quick-start">Quick start</a> Â·
-  <a href="#workflows">Workflows</a> Â·
-  <a href="#tools-and-helpers">Tools and helpers</a> Â·
+  <a href="#quick-start">Quick start</a><br>
+  <a href="#workflows">Workflows</a><br>
+  <a href="#tools-and-helpers">Tools and helpers</a><br>
   <a href="#delivery-and-verification">Delivery and verification</a>
 </p>
 
