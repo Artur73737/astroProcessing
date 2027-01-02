@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+import cv2
 import numpy as np
 from astropy.io import fits
 from fits_regions import cli, image_hdu, orientation
@@ -20,6 +21,34 @@ def read(path, fallback):
         raise ValueError("Expected finite FITS samples")
     header["ROWORDER"] = "TOP-DOWN"
     return (data[..., ::-1, :] if order == "BOTTOM-UP" else data), header
+
+
+def check_registration(sharp, starless):
+    """Reject clear global translations using diffuse structures common to the layers."""
+    height, width = sharp.shape[-2:]
+    if min(height, width) < 64:
+        return "Alignment proxy unavailable on grids smaller than 64 pixels"
+    bands = []
+    for image in (sharp, starless):
+        light = image.mean(axis=0) if image.ndim == 3 else image
+        low, high = np.percentile(light, (5, 95))
+        light = np.clip(light, low, high).astype("float64")
+        bands.append(
+            cv2.GaussianBlur(light, (0, 0), 2) - cv2.GaussianBlur(light, (0, 0), 12)
+        )
+    if any(band.std() == 0 for band in bands):
+        return "Alignment proxy unavailable without common contrast"
+    window = cv2.createHanningWindow((width, height), cv2.CV_64F)
+    ph, pw = (2 * cv2.getOptimalDFTSize((n + 1) // 2) for n in (height, width))
+    pad = ((0, ph - height), (0, pw - width))
+    (dx, dy), response = cv2.phaseCorrelate(
+        *(np.pad(band * window, pad) for band in bands)
+    )
+    if response >= 0.45 and np.hypot(dx, dy) > 0.85:
+        raise ValueError(
+            f"Stellar split inputs appear misregistered ({dx:.2f}, {dy:.2f} px). Align the layers before subtraction."
+        )
+    return f"Alignment proxy: {dx:.3f}, {dy:.3f} px, phase response {response:.3f}. Inspect local star profiles."
 
 
 def tone(data, softness, sky):
@@ -48,7 +77,10 @@ def main():
     )
     args = parser.parse_args()
     a, hdr = read(args.first, args.order)
-    b, _ = read(args.second, args.order)
+    b, other = read(args.second, args.order)
+    for key in ("OBJECT", "FILTER"):
+        if hdr.get(key) and other.get(key) and hdr[key] != other[key]:
+            raise ValueError(f"Input {key} metadata disagree")
     if a.shape != b.shape:
         raise ValueError("Inputs must share their pixel grid and channel layout")
     # Output arrays are in display order. Carry provenance without copying an
@@ -61,6 +93,7 @@ def main():
         }
     )
     if args.action == "extract":
+        print(check_registration(a, b))
         data = a - b
         hdr.add_history(
             "Signed stellar layer = sharpened linear - pre-denoise starless linear"

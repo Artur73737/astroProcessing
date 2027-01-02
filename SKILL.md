@@ -26,6 +26,10 @@ Respond in the user's language. Identify the exact target and acquisition sessio
 3. Preserve originals, masters, previous revisions and manifests. Use independent working copies in the session directory. Follow the active project rules for Drizzle, naming, retention and export. A native-resolution request disables Drizzle and resampling throughout the production branch.
 4. Save the original-scale or Drizzled linear integration under the project convention, typically `out/catalog_linear_raw_stack.fits`. Use a separate branch directory when that master already exists. Keep float32 through processing and retain the original signal before color, sharpening or stretch.
 
+## When inputs or tools are unavailable
+
+Request the missing sequence if only a single light is available. If a required RC-Astro executable or model is unavailable, preserve the linear master and finish independent checks. Ask before substituting a tool when the requested method matters. Flag calibration or alignment gaps that prevent a reliable result.
+
 ## Evaluate and deliver
 
 Use a restrained control and compare candidates at matched orientation, scale and display levels. Check the center, faint structures, clean sky, stars and edges at 100%. Provide measurements with their region and limitations. Preserve real structures and disclose estimates, interpolations, blended exposures and model-dependent results.

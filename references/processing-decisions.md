@@ -22,6 +22,4 @@ Start with the least processed available product. Work through the first failing
 - **Montage** is an additional WCS mosaic path for many overlapping panels. Inspect overlap constraints and compare the recovered background to the individual panels. [Montage algorithms](https://irsa.ipac.caltech.edu/Montage/docs/algorithms.html)
 - **reproject** supports WCS transformations and footprints. Choose resampling with the pixel scale and measurement units in mind. Check photometry and missing coverage per method. [Reprojection algorithms](https://docs.astropy.org/projects/reproject/en/latest/explanation/algorithms.html)
 
-## A final review for publication
-
-Review the complete field on a neutral display and inspect separate 100% crops of a bright core, a distinct faint structure, a clean sky patch, stars and at least one edge. Check black point, soft highlight compression, gradients and channel clipping. Repeat with the processed image and previous revision at matched scale. Record the choice and the trade-off in the work log. If an effect disappears in the master, separate data subsets or a different plausible reduction, withhold it from the publishable version.
+Use [quality control](quality-control.md) for final review and [observatory methods](observatory-methods.md) for integration diagnostics.

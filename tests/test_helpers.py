@@ -88,6 +88,15 @@ class Helpers(unittest.TestCase):
             )
             self.invoke("manifest", "create", manifest, data.name, ok=False)
 
+    def test_stellar_alignment_guard(self):
+        from stars import check_registration
+
+        rng = np.random.default_rng(42)
+        image = rng.normal(size=(192, 192)).astype("float32")
+        self.assertIn("Alignment proxy", check_registration(image, image))
+        with self.assertRaisesRegex(ValueError, "misregistered"):
+            check_registration(image, np.roll(image, 5, axis=1))
+
     def test_mono_stellar_workflow(self):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work) / "out" / "v1"

@@ -54,7 +54,7 @@ Manifest verification confines resolved paths to the manifest directory by defau
 
 ## Stellar extraction and recomposition
 
-Check exact geometry on matched sky and stellar landmarks before passing EXE outputs between tools. The sharpened and StarX images must use the same grid, linear scale and offset. Extract the signed layer before applying NoiseX or another treatment to the nebula. Extract once, inspect the residual for negative bowls, duplicate centers and leaked filaments, and compare the reconstruction with the original sharpened layer. A split or doubled center calls for a return to alignment or a gentler star-separation branch.
+Check exact geometry on matched sky and stellar landmarks before passing EXE outputs between tools. The sharpened and StarX images must use the same grid, linear scale and offset. Extract the signed layer before applying NoiseX or another treatment to the nebula. The extractor rejects confident global translations above 0.85 pixel using common diffuse structure. Low phase response is inconclusive, and local doubles still require image inspection. Extract once, inspect the residual for negative bowls, duplicate centers and leaked filaments, and compare the reconstruction with the original sharpened layer. A split or doubled center calls for a return to alignment or a gentler star-separation branch.
 
 ~~~text
 python scripts/stars.py extract sharp.fits nebula.fits stars.fits

@@ -1,9 +1,9 @@
 <h1 align="center">Astro Processing</h1>
 <p align="center">A Codex skill for deep-sky, planetary, lunar, and solar image processing</p>
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#workflows">Workflows</a> ·
-  <a href="#tools-and-helpers">Tools and helpers</a> ·
+  <a href="#quick-start">Quick start</a> Â·
+  <a href="#workflows">Workflows</a> Â·
+  <a href="#tools-and-helpers">Tools and helpers</a> Â·
   <a href="#delivery-and-verification">Delivery and verification</a>
 </p>
 
@@ -72,7 +72,7 @@ python scripts/inventory.py path/to/capture.ser --sha256
 python scripts/pair.py check path/to/subject/out/v1
 ```
 
-[Worked Rosette example](examples/rosette-v3-v4.md)
+[Worked Rosette example and reproducible synthetic companion](examples/rosette-v3-v4.md)
 
 Run the synthetic regression checks with `python -m unittest discover -s tests -v`. The workflow runs on Python 3.12 on Windows and Linux.
 
