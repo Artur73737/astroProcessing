@@ -23,6 +23,97 @@ def read(path, fallback):
     return (data[..., ::-1, :] if order == "BOTTOM-UP" else data), header
 
 
+def luminance(image):
+    return image.mean(axis=0) if image.ndim == 3 else image
+
+
+def compare_common_signal(sharp, starless):
+    """Compare small translations using a trimmed residual in the same linear units."""
+    a, b = luminance(sharp), luminance(starless)
+    margin = 10
+    stride = max(1, min(a.shape) // 256)
+    y = np.arange(margin, a.shape[0] - margin, stride)
+    x = np.arange(margin, a.shape[1] - margin, stride)
+    ref = b[np.ix_(y, x)].astype("float64")
+    contrast = float(np.percentile(ref, 95) - np.percentile(ref, 5))
+    if contrast <= 64 * np.finfo("float32").eps * max(float(np.max(abs(ref))), 1e-12):
+        return None
+    keep = int(0.85 * ref.size)
+    scores = {}
+    for dy in range(-8, 9):
+        for dx in range(-8, 9):
+            difference = a[np.ix_(y + dy, x + dx)] - ref
+            residual = np.abs(difference - np.median(difference)).ravel()
+            scores[dx, dy] = float(np.partition(residual, keep - 1)[:keep].mean())
+    ranked = sorted(scores, key=scores.get)
+    best, second = ranked[:2]
+    error = scores[best]
+    scale = max(contrast, 1e-20)
+    if error > 0.075 * scale or scores[second] - error <= max(
+        0.0001 * scale, 0.12 * error
+    ):
+        return None
+    if max(map(abs, best)) == 8:
+        raise ValueError(
+            f"Common-signal comparison finds displacement at the search boundary: {best} px"
+        )
+    return best
+
+
+def landmark_centroid(image, x, y, radius):
+    image = luminance(image)
+    if (
+        x - radius < 0
+        or y - radius < 0
+        or x + radius >= image.shape[1]
+        or y + radius >= image.shape[0]
+    ):
+        raise ValueError("Landmark lies too close to the image edge")
+    yy, xx = np.mgrid[-radius : radius + 1, -radius : radius + 1]
+    distance = np.hypot(xx, yy)
+    crop = image[y - radius : y + radius + 1, x - radius : x + radius + 1].astype(float)
+    ring = crop[distance >= 0.8 * radius]
+    base = np.median(ring)
+    noise = 1.4826 * np.median(abs(ring - base))
+    weights = np.where(distance < 0.72 * radius, np.maximum(crop - base, 0), 0)
+    if weights.max() <= max(6 * noise, 0):
+        raise ValueError(
+            "Landmark lacks a compact bright feature above its local background"
+        )
+    offset = np.array([(weights * xx).sum(), (weights * yy).sum()]) / weights.sum()
+    if np.linalg.norm(offset) > radius / 2:
+        raise ValueError("Landmark centroid lies too far from the supplied coordinate")
+    return offset
+
+
+def check_landmarks(sharp, starless, points, radius):
+    if len(points) < 3 or any(
+        np.hypot(x - u, y - v) <= 2 * radius
+        for i, (x, y) in enumerate(points)
+        for u, v in points[:i]
+    ):
+        raise ValueError("Use at least three nonoverlapping common landmarks")
+    shifts = [
+        landmark_centroid(sharp, x, y, radius)
+        - landmark_centroid(starless, x, y, radius)
+        for x, y in points
+    ]
+    worst = max(np.linalg.norm(s) for s in shifts)
+    if worst > 0.85:
+        raise ValueError(
+            f"Landmarks disagree by up to {worst:.2f} px. Align the layers before subtraction."
+        )
+    return f"{len(points)} common landmarks agree within {worst:.3f} px"
+
+
+def parse_landmark(value):
+    try:
+        x, y = map(int, value.split(","))
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Expected landmark coordinates X,Y") from exc
+    return x, y
+
+
 def check_registration(sharp, starless, *, allow_inconclusive=False):
     """Reject clear global translations using diffuse structures common to the layers."""
 
@@ -46,8 +137,19 @@ def check_registration(sharp, starless, *, allow_inconclusive=False):
         bands.append(
             cv2.GaussianBlur(light, (0, 0), 2) - cv2.GaussianBlur(light, (0, 0), 12)
         )
+
+    def fallback(reason):
+        shift = compare_common_signal(sharp, starless)
+        if shift is None:
+            return inconclusive(reason)
+        if shift != (0, 0):
+            raise ValueError(
+                f"Common-signal comparison finds a displacement of {shift} px. Align before subtraction."
+            )
+        return "Common-signal comparison favors zero-pixel displacement. Inspect local star profiles."
+
     if any(band.std() == 0 for band in bands):
-        return inconclusive("no measurable common contrast")
+        return fallback("no measurable common contrast")
     window = cv2.createHanningWindow((width, height), cv2.CV_64F)
     ph, pw = (2 * cv2.getOptimalDFTSize((n + 1) // 2) for n in (height, width))
     pad = ((0, ph - height), (0, pw - width))
@@ -59,7 +161,7 @@ def check_registration(sharp, starless, *, allow_inconclusive=False):
             f"Stellar split inputs appear misregistered ({dx:.2f}, {dy:.2f} px). Align the layers before subtraction."
         )
     if not np.isfinite([dx, dy, response]).all() or response < 0.45:
-        return inconclusive(
+        return fallback(
             f"estimated shift {dx:.3f}, {dy:.3f} px, phase response {response:.3f}"
         )
     return f"Alignment proxy: {dx:.3f}, {dy:.3f} px, phase response {response:.3f}. Inspect local star profiles."
@@ -94,7 +196,17 @@ def main():
         action="store_true",
         help="Extract only after independently checking local landmarks",
     )
+    parser.add_argument(
+        "--landmark",
+        type=parse_landmark,
+        action="append",
+        default=[],
+        help="Zero-based X,Y of a compact feature present in both inputs, repeat three times",
+    )
+    parser.add_argument("--landmark-radius", type=int, default=8)
     args = parser.parse_args()
+    if args.landmark and (args.action != "extract" or args.landmark_radius < 4):
+        parser.error("Landmarks require extract and a radius of at least four pixels")
     if args.allow_inconclusive_alignment and args.action != "extract":
         parser.error("--allow-inconclusive-alignment applies only to extract")
     a, hdr = read(args.first, args.order)
@@ -114,11 +226,14 @@ def main():
         }
     )
     if args.action == "extract":
-        print(
-            check_registration(
-                a, b, allow_inconclusive=args.allow_inconclusive_alignment
+        if args.landmark:
+            print(check_landmarks(a, b, args.landmark, args.landmark_radius))
+        else:
+            print(
+                check_registration(
+                    a, b, allow_inconclusive=args.allow_inconclusive_alignment
+                )
             )
-        )
         data = a - b
         hdr.add_history(
             "Signed stellar layer = sharpened linear - pre-denoise starless linear"

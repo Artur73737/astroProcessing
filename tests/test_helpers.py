@@ -121,6 +121,31 @@ class Helpers(unittest.TestCase):
                 self.invoke("stars", "extract", sharp, neb, output, ok=False)
                 self.assertFalse(output.exists())
 
+    def test_common_nebular_signal_and_landmarks(self):
+        from stars import check_landmarks, check_registration
+
+        y, x = np.indices((160, 160))
+        diffuse = 0.012 + 0.02 * np.exp(-((x - 76) ** 2 + (y - 78) ** 2) / 850)
+        stars = sum(
+            0.2 * np.exp(-((x - u) ** 2 + (y - v) ** 2) / 6)
+            for u, v in [(35, 42), (95, 65), (120, 125)]
+        )
+        self.assertIn("zero-pixel", check_registration(diffuse + stars, diffuse))
+        for shift in (1, 3, 6):
+            with self.assertRaisesRegex(
+                ValueError, "displacement|misregistered|Inconclusive"
+            ):
+                check_registration(np.roll(diffuse + stars, shift, axis=1), diffuse)
+        points = [(37, 50), (100, 50), (75, 110)]
+        features = sum(
+            0.04 * np.exp(-((x - u) ** 2 + (y - v) ** 2) / 8) for u, v in points
+        )
+        self.assertIn(
+            "3 common landmarks", check_landmarks(features + stars, features, points, 7)
+        )
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            check_landmarks(np.roll(features, 2, axis=1) + stars, features, points, 7)
+
     def test_blended_star_and_group_flux_warning(self):
         yy, xx = np.indices((25, 25))
         field = np.exp(-((xx - 12) ** 2 + (yy - 12) ** 2) / 8)

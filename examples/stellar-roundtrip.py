@@ -38,7 +38,7 @@ def main():
         )
 
     # Both generated arrays are known to share a pixel grid by construction.
-    run("stars", "extract", sharp, neb, layer, "--allow-inconclusive-alignment")
+    run("stars", "extract", sharp, neb, layer)
     np.testing.assert_allclose(fits.getdata(layer), signal, atol=2e-8, rtol=0)
     run("stars", "render", neb, layer, out / "fixture", "--black", ".012")
     run("pair", "export", out, "--approved")
