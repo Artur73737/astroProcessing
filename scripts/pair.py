@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from astropy.io import fits
-from fits_regions import cli, orientation
+from fits_regions import cli, image_hdu, orientation
 
 
 def require(test, message):
@@ -84,7 +84,8 @@ def require_distinct(paths, display):
         fits.open(paths[0][0], memmap=True) as first,
         fits.open(paths[1][0], memmap=True) as second,
     ):
-        left, right = first[0].data, second[0].data
+        left, right = image_hdu(first).data, image_hdu(second).data
+        changed = 0
         if paths[0][1] == "BOTTOM-UP":
             left = left[:, ::-1, :]
         if paths[1][1] == "BOTTOM-UP":
@@ -95,10 +96,15 @@ def require_distinct(paths, display):
             if display:
                 a = np.rint(a.astype("float64") * 65535)
                 b = np.rint(b.astype("float64") * 65535)
-            if not np.array_equal(a, b):
+            changed += np.count_nonzero(np.any(a != b, axis=0))
+            if changed >= 9:
                 return
     raise ValueError(
-        "Stellar and starless pixels are identical"
+        (
+            "Stellar and starless pixels are identical"
+            if changed == 0
+            else f"Insufficient pair difference: {changed} spatial pixels changed, expected at least 9"
+        )
         + (" after PNG16 quantization" if display else "")
     )
 
@@ -124,7 +130,9 @@ def pair(folder, export, single=None, fallback=None):
         require(len(paths) == 1, "Expected exactly one FITS " + suffix)
         p = paths[0]
         require(p.resolve().parent == folder, "FITS path leaves the revision directory")
-        d, h = fits.getdata(p, header=True, memmap=True)
+        with fits.open(p, memmap=True) as hdus:
+            hdu = image_hdu(hdus)
+            d, h = hdu.data, hdu.header
         if single and d.ndim == 2:
             d = d[None]
         require(
@@ -183,7 +191,8 @@ def pair(folder, export, single=None, fallback=None):
     created = []
     try:
         for target, source, order in frames:
-            pixels = fits.getdata(source, memmap=True)
+            with fits.open(source, memmap=True) as hdus:
+                pixels = image_hdu(hdus).data
             if pixels.ndim == 2:
                 pixels = pixels[None]
             if order == "BOTTOM-UP":

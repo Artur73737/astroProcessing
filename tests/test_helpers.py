@@ -58,6 +58,12 @@ class Helpers(unittest.TestCase):
             with_star = image.copy()
             with_star[:, 16, 16] = 0.75
             fits.writeto(revision / "target_with_stars.fits", with_star, overwrite=True)
+            self.assertIn(
+                "Insufficient pair difference",
+                self.invoke("pair", "check", *args, ok=False),
+            )
+            with_star[:, 15:18, 15:18] = 0.75
+            fits.writeto(revision / "target_with_stars.fits", with_star, overwrite=True)
             self.invoke("pair", "export", *args, "--approved")
             self.invoke("pair", "verify", *args)
             image[0, 0, 0] = -0.001
@@ -81,6 +87,81 @@ class Helpers(unittest.TestCase):
                 self.invoke("manifest", "verify", manifest, ok=False),
             )
             self.invoke("manifest", "create", manifest, data.name, ok=False)
+
+    def test_pair_image_extension(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work) / "out" / "v1"
+            folder.mkdir(parents=True)
+            data = np.full((3, 32, 32), 0.25, dtype="f")
+            for suffix in ("starless", "with_stars"):
+                if suffix == "with_stars":
+                    data[:, 15:18, 15:18] = 0.75
+                extension = fits.ImageHDU(
+                    data, header=fits.Header({"ROWORDER": "TOP-DOWN"})
+                )
+                fits.HDUList([fits.PrimaryHDU(), extension]).writeto(
+                    folder / f"target_{suffix}.fits"
+                )
+            self.invoke("pair", "check", folder)
+            self.invoke("pair", "export", folder, "--approved")
+            self.invoke("pair", "verify", folder)
+
+    def test_invalid_roi_and_duplicate_groups(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "stack.fits"
+            fits.writeto(
+                path,
+                np.zeros((64, 64), dtype="f"),
+                fits.Header({"ROWORDER": "TOP-DOWN"}),
+            )
+            self.assertIn(
+                "LABEL=X,Y,W,H", self.invoke("compare", path, "--roi", "bad", ok=False)
+            )
+            self.assertIn(
+                "different stack files",
+                self.invoke(
+                    "measure_detail",
+                    "groups",
+                    path,
+                    path,
+                    "--roi",
+                    "0",
+                    "0",
+                    "64",
+                    "64",
+                    ok=False,
+                ),
+            )
+
+    def test_saturated_star(self):
+        yy, xx = np.indices((21, 21))
+        saturated = np.minimum(np.exp(-((xx - 10) ** 2 + (yy - 10) ** 2) / 8), 0.8)
+        with self.assertRaisesRegex(ValueError, "flat-topped"):
+            star_metrics(saturated)
+        with self.assertRaisesRegex(ValueError, "Identical ROI"):
+            group_metrics(saturated, saturated.copy(), 3)
+
+    def test_manifest_boundary(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            outside = root / "outside.fit"
+            outside.write_bytes(b"synthetic")
+            project = root / "project"
+            project.mkdir()
+            manifest = project / "raw.sha256"
+            self.assertIn(
+                "leaves the allowed root",
+                self.invoke("manifest", "create", manifest, "../outside.fit", ok=False),
+            )
+            self.assertFalse(manifest.exists())
+            self.invoke(
+                "manifest", "create", manifest, "../outside.fit", "--root", root
+            )
+            self.assertIn(
+                "leaves the allowed root",
+                self.invoke("manifest", "verify", manifest, ok=False),
+            )
+            self.invoke("manifest", "verify", manifest, "--root", root)
 
     def test_no_image_hdu(self):
         with tempfile.TemporaryDirectory() as work:

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -9,10 +10,15 @@ from astropy.io import fits
 from fits_regions import cli, image_hdu, orientation, region
 
 
-def read_patch(path, order, box):
+def read_patch(path, order, box, saturation=None):
     with fits.open(path, memmap=True) as images:
         hdu = image_hdu(images)
         pixels = region(hdu, orientation(hdu.header, order), *box)
+        limit = saturation if saturation is not None else hdu.header.get("SATURATE")
+    if limit is not None and np.max(pixels) >= float(limit):
+        raise ValueError(
+            "Star reaches the saturation threshold in at least one channel"
+        )
     return pixels.mean(axis=0) if pixels.ndim == 3 else pixels
 
 
@@ -30,6 +36,9 @@ def star_metrics(patch):
     peak_y, peak_x = np.unravel_index(signal.argmax(), signal.shape)
     if np.hypot(peak_x - center, peak_y - center) > center / 3:
         raise ValueError("Star is too far from the supplied center")
+    core = patch[peak_y - 1 : peak_y + 2, peak_x - 1 : peak_x + 2]
+    if np.count_nonzero(core == patch.max()) >= 3:
+        raise ValueError("Star has a flat-topped core, likely saturation")
     weights = np.where(
         (distance < center * 0.75) & (signal > 0.04 * signal.max()), signal, 0
     )
@@ -52,6 +61,10 @@ def star_metrics(patch):
 
 
 def group_metrics(a, b, sigma):
+    if np.array_equal(a, b):
+        raise ValueError(
+            "Identical ROI pixels cannot establish independent group agreement"
+        )
     if min(a.shape) < 48:
         raise ValueError("Group ROI must be at least 48x48")
     window = cv2.createHanningWindow((a.shape[1], a.shape[0]), cv2.CV_64F)
@@ -96,6 +109,11 @@ def main():
     parser.add_argument("--radius", type=int, default=10)
     parser.add_argument("--roi", nargs=4, type=int)
     parser.add_argument("--sigma", type=float, default=3)
+    parser.add_argument(
+        "--saturation",
+        type=float,
+        help="Reject a star ROI at or above this limit in FITS units",
+    )
     args = parser.parse_args()
     if args.mode == "stars":
         if not args.star or args.radius < 4:
@@ -110,6 +128,7 @@ def main():
                         path,
                         args.order,
                         (x - radius, y - radius, 2 * radius + 1, 2 * radius + 1),
+                        args.saturation,
                     )
                 )
                 print(json.dumps({"image": path, "x": x, "y": y, **result}))
@@ -118,6 +137,8 @@ def main():
             parser.error(
                 "Provide two independent, photometrically matched stacks and --roi X Y W H"
             )
+        if Path(args.images[0]).samefile(args.images[1]):
+            parser.error("Provide two different stack files")
         a, b = [read_patch(p, args.order, args.roi) for p in args.images]
         print(json.dumps(group_metrics(a, b, args.sigma)))
 

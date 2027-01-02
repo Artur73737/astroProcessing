@@ -30,8 +30,16 @@ def main():
             order = orientation(hdu.header, args.order)
             print(path, shape, order)
             for box in args.roi:
-                label, coords = box.split("=", 1)
-                x, y, width, height = map(int, coords.split(","))
+                try:
+                    label, coords = box.split("=", 1)
+                    x, y, width, height = map(int, coords.split(","))
+                    if not label.strip():
+                        raise ValueError
+                except ValueError:
+                    parser.error(
+                        f"Invalid ROI {box!r}. Expected LABEL=X,Y,W,H, e.g. sky=0,0,120,120"
+                    )
+
                 if min(width, height) < 24:
                     raise ValueError("ROI dimensions must be at least 24 pixels")
                 pixels = region(hdu, order, x, y, width, height)
