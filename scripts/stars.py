@@ -74,7 +74,7 @@ def verify_phase_candidate(sharp, starless, dx, dy):
     height, width = a.shape
     # OpenCV reports the shift from sharp to starless; sample sharp in reverse.
     cx, cy = -round(dx), -round(dy)
-    if max(abs(cx), abs(cy)) < 2:
+    if max(abs(cx), abs(cy)) < 1:
         return None
     offsets = [(cx + u, cy + v) for u in (-1, 0, 1) for v in (-1, 0, 1)]
     x0 = max(0, -min(x for x, _ in offsets))
@@ -101,7 +101,7 @@ def verify_phase_candidate(sharp, starless, dx, dy):
     candidate = min(offsets, key=lambda offset: score(*offset))
     shifted = score(*candidate)
     # Require both a relative improvement and one above the numeric/scene floor.
-    if zero - shifted > max(0.35 * zero, 0.005 * contrast, numerical_floor):
+    if zero - shifted > max(0.35 * zero, 0.001 * contrast, numerical_floor):
         return candidate
     return None
 

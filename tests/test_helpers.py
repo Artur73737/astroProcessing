@@ -171,7 +171,7 @@ class Helpers(unittest.TestCase):
         )
         for field in backgrounds:
             self.assertNotIn("WARNING", check_registration(field + star_layer, field))
-            for shift in (9, -9, 12, 20, 40, -40):
+            for shift in (1, -1, 9, -9, 12, 20, 40, -40):
                 moved = np.roll(field + star_layer, shift, axis=1)
                 for override in (False, True):
                     with (
@@ -202,6 +202,25 @@ class Helpers(unittest.TestCase):
                     field,
                     allow_inconclusive=True,
                 )
+
+    def test_one_pixel_phase_candidate_on_smooth_field(self):
+        from unittest.mock import patch
+
+        from stars import check_registration
+
+        y, x = np.indices((192, 192))
+        background = 0.012 + 0.0004 * np.exp(-((x - 76) ** 2 + (y - 78) ** 2) / 1200)
+        stars = 0.16 * np.exp(-((x - 33) ** 2 + (y - 49) ** 2) / 8)
+        sharp = background + stars
+        with patch("stars.cv2.phaseCorrelate", return_value=((-1.0, 0.0), 0.40)):
+            self.assertNotIn("WARNING", check_registration(sharp, background))
+            for override in (False, True):
+                with self.assertRaisesRegex(ValueError, "phase candidate"):
+                    check_registration(
+                        np.roll(sharp, 1, axis=1),
+                        background,
+                        allow_inconclusive=override,
+                    )
 
     def test_blended_star_and_group_flux_warning(self):
         yy, xx = np.indices((25, 25))
