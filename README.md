@@ -18,7 +18,7 @@ git clone https://github.com/Artur73737/astroProcessing.git "$HOME/.codex/skills
 Install the image-processing applications required for your workflow. The Python helpers use Astropy, NumPy and OpenCV. Use an existing suitable environment or install the dependencies in a virtual environment.
 
 ```text
-python -m pip install astropy numpy opencv-python
+python -m pip install -r requirements.txt
 ```
 
 Open your astrophotography workspace in Codex and give the skill a target and source.
@@ -60,12 +60,17 @@ Siril and standalone RC-Astro cover the main stellar-field workflow. The tool gu
 | [inventory.py](scripts/inventory.py) | Read FITS and SER metadata, check payload sizes and calculate optional SHA-256 digests |
 | [compare.py](scripts/compare.py) | Measure fine variation, background RGB medians and local contrast in aligned FITS regions |
 | [aperture_noise.py](scripts/aperture_noise.py) | Measure sky fluctuations across multiple aperture sizes |
+| [measure_detail.py](scripts/measure_detail.py) | Measure stellar widths and check alignment and structure agreement across independent stacks |
 | [pair.py](scripts/pair.py) | Reserve revisions, verify matched FITS, and export or verify 16-bit RGB and grayscale PNGs |
 
 ```text
 python scripts/inventory.py path/to/capture.ser --sha256
 python scripts/pair.py check path/to/subject/out/v1
 ```
+
+[Worked Rosette example](examples/rosette-v3-v4.md)
+
+Run the synthetic regression checks with `python -m unittest discover -s tests -v`. The workflow runs on Python 3.12 on Windows and Linux.
 
 ## Delivery and verification
 

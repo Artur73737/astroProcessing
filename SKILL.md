@@ -29,6 +29,6 @@ Respond in the user's language. Identify the exact target and acquisition sessio
 
 Use a restrained control and compare candidates at matched orientation, scale and display levels. Check the center, faint structures, clean sky, stars and edges at 100%. Provide measurements with their region and limitations. Preserve real structures and disclose estimates, interpolations, blended exposures and model-dependent results.
 
-For stellar fields deliver matched RGB float32 FITS with and without stars. Use the project's filename convention. English names are the default for new portable projects, and the helper still recognizes historical suffixes. For isolated planets and lunar or solar disks, preserve the requested mono or RGB product and use the single-image workflow. Follow explicit project delivery requirements.
+For stellar fields deliver matched RGB float32 FITS with and without stars. Use the project's filename convention. Allocate new revision IDs above all existing IDs. English names are the default for new portable projects, and the helper still recognizes historical suffixes. For isolated planets and lunar or solar disks, preserve the requested mono or RGB product and use the single-image workflow. Follow explicit project delivery requirements.
 
 Keep previews in the session directory. Export approved versions only, as 16-bit PNG with compression level zero, and verify the decoded pixels against the FITS. Preserve the FITS, record the recipe and append checksums. Report what actually ran, which outputs were verified, and any material limitations.
